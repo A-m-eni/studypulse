@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyPulse</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!-- For charts -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Theme Toggle -->
+    <button id="theme-toggle" class="btn-secondary" onclick="toggleTheme()"><i class="fas fa-moon"></i> Dark Mode</button>
+
+    <!-- Twinkling Stars (Reduced to 20 for performance) -->
+    <div class="flames" id="flames"></div>
+
+    <!-- Navigation -->
+    <nav>
+        <h1><i class="fas fa-brain"></i> StudyPulse</h1>
+        <ul>
+            <li onclick="showPage('landing')"><i class="fas fa-home"></i> Home</li>
+            <li onclick="showPage('dashboard')"><i class="fas fa-tachometer-alt"></i> Dashboard</li>
+            <li onclick="showPage('progress')"><i class="fas fa-chart-line"></i> Progress</li>
+            <li onclick="showPage('grades')"><i class="fas fa-graduation-cap"></i> Grades</li>
+            <li onclick="showPage('resources')"><i class="fas fa-book"></i> Resources</li>
+            <li onclick="showPage('profile')"><i class="fas fa-user"></i> Profile</li>
+            <li onclick="showPage('ai-analyzer')"><i class="fas fa-robot"></i> AI Analyzer</li>
+        </ul>
+    </nav>
+
+    <!-- Landing Page (Added Quick Start) -->
+    <section id="landing" class="page active">
+        <header class="card">
+            <h1><i class="fas fa-lightbulb"></i> Study smarter, not harder — one day at a time</h1>
+            <p>Build habits with AI insights and mood-aware sessions.</p>
+            <button onclick="showPage('dashboard')" class="btn-primary"><i class="fas fa-rocket"></i> Start</button>
+            <button onclick="quickStart()" class="btn-secondary"><i class="fas fa-wand-magic-sparkles"></i> Quick Start Wizard</button>
+        </header>
+        <div class="features">
+            <div class="card">
+                <i class="fas fa-clock feature-icon"></i>
+                <h3>Adaptive Sessions</h3>
+                <p>Pomodoro plans based on your inputs.</p>
+            </div>
+            <div class="card">
+                <i class="fas fa-fire feature-icon"></i>
+                <h3>Streaks & Motivation</h3>
+                <p>Earn ranks and badges.</p>
+            </div>
+            <div class="card">
+                <i class="fas fa-chart-bar feature-icon"></i>
+                <h3>Progress Tracking</h3>
+                <p>Charts and AI feedback.</p>
+            </div>
+        </div>
+        <footer class="card">
+            <p><i class="fas fa-code"></i> By [Your Name]. Ethical AI.</p>
+        </footer>
+    </section>
+
+    <!-- Dashboard (Added Auto-Save) -->
+    <section id="dashboard" class="page">
+        <h2><i class="fas fa-user-circle"></i> Welcome, <span id="user-name">Student</span>!</h2>
+        <div class="card">
+            <h3><i class="fas fa-calendar-day"></i> Today’s Overview</h3>
+            <label for="mood"><i class="fas fa-smile"></i> Mood:</label>
+            <select id="mood" onchange="updateMoodColor(); autoSave()">
+                <option value="Happy">😊 Happy</option>
+                <option value="Tired">😴 Tired</option>
+                <option value="Stressed">😰 Stressed</option>
+                <option value="Excited">🤩 Excited</option>  <!-- New -->
+                <option value="Focused">🎯 Focused</option>  <!-- New -->
+                <option value="Anxious">😬 Anxious</option>  <!-- New -->
+                <option value="Relaxed">😌 Relaxed</option>  <!-- New -->
+            </select>
+            <label for="mood-reason">Why? (Optional):</label>
+            <input type="text" id="mood-reason" oninput="autoSave()" placeholder="e.g., Had a long day">
+            <label for="time"><i class="fas fa-clock"></i> Available Time (min):</label>
+            <input type="number" id="time" min="5" max="120" value="30" oninput="autoSave()">
+            <label for="goal">Today's Goal:</label>
+            <input type="text" id="goal" oninput="autoSave()" placeholder="e.g., Finish Math">
+            <button onclick="generatePlan()" class="btn-primary"><i class="fas fa-magic"></i> Get AI Insight</button>
+        </div>
+        <div class="stats">
+            <div class="card">
+                <h2 id="streak">0</h2>
+                <p>Study Streak</p>
+            </div>
+            <div class="card">
+                <h2 id="rank">Beginner</h2>
+                <p>Current Rank</p>
+            </div>
+        </div>
+        <div class="card" id="ai-insight">
+            <p>Select inputs for recommendations.</p>
+        </div>
+        <button onclick="showPage('study')" class="btn-primary"><i class="fas fa-play"></i> Start Session</button>
+    </section>
+
+    <!-- Study Session (Added Break Reminders) -->
+    <section id="study" class="page">
+        <h2><i class="fas fa-brain"></i> Study Session</h2>
+        <div class="card">
+            <p><i class="fas fa-smile"></i> Mood: <span id="session-mood"></span></p>
+            <p><i class="fas fa-clock"></i> Total Time: <span id="session-time"></span> min</p>
+            <p>Goal: <span id="session-goal"></span></p>
+            <div id="pomodoro-plan">Plan loading...</div>
+        </div>
+        <div class="card timer-card">
+            <div id="timer">25:00</div>
+            <button id="start-timer" class="btn-primary" onclick="startTimer()"><i class="fas fa-play"></i> Start</button>
+            <button id="pause-timer" style="display:none;" class="btn-secondary" onclick="pauseTimer()"><i class="fas fa-pause"></i> Pause</button>
+        </div>
+        <div id="reflection" class="card" style="display:none;">
+            <h3><i class="fas fa-star"></i> Reflection</h3>
+            <label for="focus">Focus: <input type="range" min="1" max="5" id="focus" value="3" oninput="updateRangeValue('focus')"><span id="focus-value">3</span></label>
+            <label for="difficulty">Difficulty: <input type="range" min="1" max="5" id="difficulty" value="3" oninput="updateRangeValue('difficulty')"><span id="difficulty-value">3</span></label>
+            <button onclick="saveReflection()" class="btn-primary"><i class="fas fa-save"></i> Save</button>
+        </div>
+    </section>
+
+    <!-- Progress & Streaks (Added Chart) -->
+    <section id="progress" class="page">
+        <h2><i class="fas fa-chart-line"></i> Progress & Streaks</h2>
+        <div class="card">
+            <h3>Streak Chart</h3>
+            <canvas id="streakChart"></canvas>
+        </div>
+        <div class="streaks">
+            <div class="card">
+                <h3><i class="fas fa-fire"></i> Study Streak</h3>
+                <p id="study-streak">0 days</p>
+            </div>
+            <div class="card">
+                <h3><i class="fas fa-eye"></i> Focus Streak</h3>
+                <p id="focus-streak">0 sessions</p>
+            </div>
+            <div class="card">
+                <h3><i class="fas fa-shield-alt"></i> Resilience Streak</h3>
+                <p id="resilience-streak">0 tough days</p>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Rank Progress</h3>
+            <progress id="rank-bar" value="0" max="100"></progress>
+            <p id="rank-tip">Keep going!</p>
+        </div>
+        <div class="card" id="badges">
+            <h3><i class="fas fa-trophy"></i> Badges</h3>
+            <p>Earned: None yet.</p>
+        </div>
+    </section>
+
+    <!-- Grades (Added Chart) -->
+    <section id="grades" class="page">
+        <h2><i class="fas fa-graduation-cap"></i> Grades & Feedback</h2>
+        <div class="card">
+            <h3>Add Grades</h3>
+            <div class="subject">
+                <label for="math-grade"><i class="fas fa-calculator"></i> Math:</label>
+                <input type="number" id="math-grade" min="0" max="100">
+                <button onclick="addGrade('math')" class="btn-primary">Add</button>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Grade Chart</h3>
+            <canvas id="gradeChart"></canvas>
+        </div>
+        <div class="card" id="ai-feedback">
+            <h3><i class="fas fa-robot"></i> AI Feedback</h3>
+            <p>Enter grades for insights.</p>
+        </div>
+    </section>
+
+    <!-- Resources (Added Search) -->
+    <section id="resources" class="page">
+        <h2><i class="fas fa-book"></i> Resources Library</h2>
+        <div class="card filters">
+            <input type="text" id="search" placeholder="Search resources..." oninput="filterResources()">
+            <label for="subject-filter"><i class="fas fa-filter"></i> Subject:</label>
+            <select id="subject-filter" onchange="filterResources()">
+                <option>All</option><option>Math</option><option>Science</option>
+            </select>
+            <label for="difficulty-filter">Difficulty:</label>
+            <select id="difficulty-filter" onchange="filterResources()">
+                <option>All</option><option>Easy</option><option>Hard</option>
+            </select>
+        </div>
+        <div id="resource-list">
+            <div class="resource-card" data-subject="Math" data-difficulty="Easy">
+                <i class="fas fa-file-pdf"></i>
+                <h4>Algebra Basics</h4>
+                <p>Recommended.</p>
+                <a href="#" class="btn-secondary">Download</a>
+            </div>
+            <!-- Add more -->
+        </div>
+    </section>
+
+    <!-- Profile (Added Notifications) -->
+    <section id="profile" class="page">
+        <h2><i class="fas fa-user"></i> Profile & Settings</h2>
+        <div class="card">
+            <label for="goals"><i class="fas fa-target"></i> Goals:</label>
+            <input type="text" id="goals" placeholder="e.g., Ace finals">
+            <label for="times"><i class="fas fa-clock"></i> Preferred Times:</label>
+            <input type="text" id="times" placeholder="e.g., Evenings">
+            <label for="quote"><i class="fas fa-quote-left"></i> Quote:</label>
+            <input type="text" id="quote" placeholder="e.g., Consistency is key">
+            <button onclick="saveProfile()" class="btn-primary"><i class="fas fa-save"></i> Save</button>
+        </div>
+        <div class="card">
+            <h3><i class="fas fa-bell"></i> Notifications</h3>
+            <button onclick="requestNotificationPermission()" class="btn-secondary">Enable Reminders</button>
+        </div>
+        <div class="card" id="motivation-toggle">
+            <h3><i class="fas fa-toggle-on"></i> Motivation Mode</h3>
+            <button onclick="toggleMotivation()" id="motivation-btn" class="btn-secondary">Enable</button>
+        </div>
+    </section>
+
+    <!-- AI Analyzer (Enhanced) -->
+    <section id="ai-analyzer" class="page">
+        <h2><i class="fas fa-robot"></i> AI Analyzer</h2>
+        <p>Analyze your data for personalized recommendations.</p>
+        <div class="card">
+            <h3>Data Summary</h3>
+            <p id="data-summary">Loading...</p>
+        </div>
+        <button onclick="runAIAnalysis()" class="btn-primary"><i class="fas fa-cogs"></i> Run Analysis</button>
+        <div class="card" id="ai-results" style="display:none;">
+            <h3><i class="fas fa-lightbulb"></i> AI Recommendations</h3>
+            <p id="ai-output">Analysis in progress...</p>
+        </div>
+    </section>
+
+    <script src="script.js"></script>
+</body>
+</html>
